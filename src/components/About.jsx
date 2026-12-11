@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import pp from '../assets/images/samirr.png'
 import { FaGithub, FaLinkedin, FaInstagram, FaMicrosoft, FaTimes, FaExpand, FaCompress, FaChevronLeft, FaChevronRight, FaExternalLinkAlt } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
-import { SiMedium, SiBuymeacoffee, SiHtml5, SiCss, SiJavascript, SiReact, SiVite, SiFigma, SiFirebase, SiVercel, SiNetlify, SiGit } from "react-icons/si";
+import { SiMedium, SiBuymeacoffee, SiHtml5, SiCss, SiJavascript, SiReact, SiVite, SiTailwindcss, SiGooglecloud, SiFigma, SiCanva, SiFirebase, SiVercel, SiNetlify, SiGit } from "react-icons/si";
 import { BiLogoDevTo } from "react-icons/bi";
 import edugovazFrontBackend from "../assets/images/certificate/edugovaz-frontbackend.jpg"
 import freecodecampResponsiveWeb from "../assets/images/certificate/freecodecamp-responsivewebdesign.png"
@@ -19,19 +19,22 @@ const technologyGroups = [
             { name: 'CSS3', icon: SiCss },
             { name: 'JavaScript (ES6+)', icon: SiJavascript },
             { name: 'React + Vite', icon: SiReact },
+            { name: 'Tailwind CSS', icon: SiTailwindcss },
+            { name: 'Git', icon: SiGit },
         ],
     },
     {
         titleKey: 'about.technologyGroups.designTools',
         skills: [
             { name: 'Figma', icon: SiFigma },
-            { name: 'Git', icon: SiGit },
+            { name: 'Canva', icon: SiCanva },
         ],
     },
     {
         titleKey: 'about.technologyGroups.cloudDevOps',
         skills: [
             { name: 'Microsoft Azure', icon: FaMicrosoft },
+            { name: 'Google Cloud', icon: SiGooglecloud },
             { name: 'Firebase', icon: SiFirebase },
             { name: 'Vercel', icon: SiVercel },
             { name: 'Netlify', icon: SiNetlify },
@@ -204,9 +207,6 @@ const About = () => {
                         <p className=''>
                             {t('about.bio')}
                         </p>
-                        <div className='flex justify-center overflow-hidden'>
-                            <img className='max-w-[500px] mt-[12px] max-md:max-w-[300px]' src="https://skillicons.dev/icons?i=html,css,js,react,vite,git,figma,firebase,azure" />
-                        </div>
                     </div>
 
                 </div>
