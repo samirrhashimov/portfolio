@@ -3,19 +3,21 @@ import {
 	FaInstagram,
 	FaLinkedinIn,
 	FaXTwitter,
+	FaEnvelope,
 } from 'react-icons/fa6'
 import { SiBuymeacoffee, SiSubstack } from 'react-icons/si'
 import { FiGlobe, FiArrowUpRight } from 'react-icons/fi'
 import { useTranslation } from 'react-i18next'
 
 const links = [
-	{ label: 'Portfolio', href: '/', icon: FiGlobe },
-	{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/samirrhashimov/', icon: FaLinkedinIn },
-	{ label: 'GitHub', href: 'https://github.com/samirrhashimov', icon: FaGithub },
-	{ label: 'Instagram', href: 'https://www.instagram.com/samirrhashimov/', icon: FaInstagram },
-	{ label: 'X', href: 'https://x.com/samirrhashimov', icon: FaXTwitter },
-	{ label: 'Substack', href: 'https://samirrhashimov.substack.com/', icon: SiSubstack },
-	{ label: 'Buy Me a Coffee', href: 'https://buymeacoffee.com/samirrhashimov', icon: SiBuymeacoffee },
+	{ label: 'Portfolio', href: '/', icon: FiGlobe, previewClass: 'bg-[#008299]' },
+	{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/samirrhashimov/', icon: FaLinkedinIn, previewClass: 'bg-[#0a66c2]' },
+	{ label: 'Email', href: 'mailto:samirrhashimov@proton.me', icon: FaEnvelope, previewClass: 'bg-[#6b7280]' },
+	{ label: 'GitHub', href: 'https://github.com/samirrhashimov', icon: FaGithub, previewClass: 'bg-[#24292f]' },
+	{ label: 'Instagram', href: 'https://www.instagram.com/samirrhashimov/', icon: FaInstagram, previewClass: 'bg-gradient-to-br from-[#833ab4] via-[#fd1d1d] to-[#fcb045]' },
+	{ label: 'X', href: 'https://x.com/samirrhashimov', icon: FaXTwitter, previewClass: 'bg-black' },
+	{ label: 'Substack', href: 'https://samirrhashimov.substack.com/', icon: SiSubstack, previewClass: 'bg-[#ff6719]' },
+	{ label: 'Buy Me a Coffee', href: 'https://buymeacoffee.com/samirrhashimov', icon: SiBuymeacoffee, previewClass: 'bg-[#ffdd00]', previewTextClass: 'text-[#111827]' },
 ]
 
 const Links = () => {
@@ -29,21 +31,35 @@ const Links = () => {
 			</div>
 
 			<div className='flex flex-col items-center gap-3'>
-				{links.map(({ label, href, icon: Icon }) => (
-					<a
-						key={label}
-						href={href}
-						target={href.startsWith('/') ? undefined : '_blank'}
-						rel={href.startsWith('/') ? undefined : 'noreferrer'}
-						className='group flex min-h-14 w-full max-w-[620px] items-center gap-3 rounded-xl border border-card-border bg-card px-4 py-3 text-text transition-colors duration-200 hover:border-border-hover hover:bg-hover-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-					>
-						<span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-card-border text-xl'>
-							<Icon aria-hidden='true' />
-						</span>
-						<span className='flex-1 text-[0.95rem] font-semibold'>{label}</span>
-						<FiArrowUpRight className='text-secondary transition-colors duration-200 group-hover:text-text' aria-hidden='true' />
-					</a>
-				))}
+				{links.map(({ label, href, icon: Icon, previewClass, previewTextClass }) => {
+					const isInternal = href.startsWith('/')
+					const isEmail = href.startsWith('mailto:')
+
+					return (
+						<a
+							key={label}
+							href={href}
+							target={isInternal || isEmail ? undefined : '_blank'}
+							rel={isInternal || isEmail ? undefined : 'noreferrer'}
+							className={`group w-full max-w-[620px] rounded-xl border border-card-border bg-card text-text transition-colors duration-200 hover:border-border-hover hover:bg-hover-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${previewClass ? 'overflow-hidden' : 'flex min-h-14 items-center gap-3 px-4 py-3'}`}
+						>
+							{previewClass && (
+								<div className={`flex h-[120px] items-center justify-center ${previewTextClass || 'text-white'} ${previewClass}`}>
+									<Icon className='text-[3rem]' aria-hidden='true' />
+								</div>
+							)}
+							<div className={`flex items-center gap-3 ${previewClass ? 'px-4 py-3' : ''}`}>
+								{!previewClass && (
+									<span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-card-border text-xl'>
+										<Icon aria-hidden='true' />
+									</span>
+								)}
+								<span className='flex-1 text-[0.95rem] font-semibold'>{label}</span>
+								<FiArrowUpRight className='text-secondary transition-colors duration-200 group-hover:text-text' aria-hidden='true' />
+							</div>
+						</a>
+					)
+				})}
 			</div>
 		</div>
 	</main>
