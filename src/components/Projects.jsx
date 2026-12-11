@@ -15,6 +15,14 @@ import { fetchArticles } from '../lib/articles';
 
 const npmPackages = ["brandkitjs"]
 const GITHUB_USERNAME = "samirrhashimov"
+
+const getGitHubOgImage = repository => {
+    const repositoryUrl = typeof repository === 'string' ? repository : repository?.url
+    const match = repositoryUrl?.match(/github\.com[:/]([^/\s]+)\/([^/?#]+?)(?:\.git)?(?:[?#].*)?$/i)
+
+    return match ? `https://opengraph.githubassets.com/1/${match[1]}/${match[2]}` : null
+}
+
 const projects = [
     { id: 'blink', name: 'Blink', descriptionKey: 'projects.descriptions.blink', repository: 'blink', image: blinkImg, alt: 'Blink Project' },
     { id: 'ipekchi', name: 'Ipekchi', descriptionKey: 'projects.descriptions.ipekchi', repository: 'ipekchi', image: ipekchiImg, alt: 'Ipekchi Project' },
@@ -64,6 +72,29 @@ const RepoCard = ({ repo }) => {
                 <p className='m-0 font-[Inter] font-bold text-text'>{repo.name}</p>
                 <p className='mb-[10px] mt-[5px] font-[Inter] text-[0.8rem] text-secondary'>{repo.description || t('projects.noDescription')}</p>
                 <p className='mt-auto inline-flex w-fit items-center gap-[6px] rounded-[4px] border border-badge-border bg-badge px-[10px] py-[6px] font-[Inter] text-[0.75rem] font-semibold uppercase tracking-[0.5px] text-text'>{repo.language}</p>
+            </div>
+        </a>
+    )
+}
+
+const PackageCard = ({ pkg }) => {
+    const [imageFailed, setImageFailed] = useState(false);
+
+    return (
+        <a href={pkg.url} target='_blank' rel='noopener noreferrer' className='overflow-hidden rounded-[10px_0] border-[1.5px] border-card-border bg-card transition-all duration-300 hover:border-border-hover no-underline text-inherit'>
+            {pkg.image && !imageFailed && (
+                <img
+                    className='block aspect-[1.91/1] w-full object-cover'
+                    src={pkg.image}
+                    alt={`${pkg.name} repository preview`}
+                    loading='lazy'
+                    onError={() => setImageFailed(true)}
+                />
+            )}
+            <div className='relative flex min-h-[150px] flex-col break-words p-[15px] max-md:min-h-0'>
+                <p className='font-[Inter] font-bold text-text'>{pkg.name}</p>
+                <p className='mb-[10px] mt-[5px] font-[Inter] text-[0.8rem] text-secondary'>{pkg.description}</p>
+                <p className='absolute bottom-[15px] inline-flex w-fit items-center gap-[6px] rounded-[4px] border border-badge-border bg-badge px-[10px] py-[6px] font-[Inter] text-[0.75rem] font-semibold uppercase tracking-[0.5px] text-text'>v{pkg.version}</p>
             </div>
         </a>
     )
@@ -127,7 +158,8 @@ const Projects = () => {
                         name: data.name,
                         version: data.version,
                         description: data.description,
-                        url: `https://www.npmjs.com/package/${data.name}`
+                        url: `https://www.npmjs.com/package/${data.name}`,
+                        image: getGitHubOgImage(data.repository)
                     }))
                     .catch(() => null)
             )
@@ -237,22 +269,14 @@ const Projects = () => {
                     </div>
                 ) : (
                     packages.slice(0, 3).map(pkg => (
-                        <a key={pkg.name} href={pkg.url} target='_blank' rel='noopener noreferrer' className='border-[1.5px] border-card-border rounded-[10px_0] p-[15px] break-words relative min-h-[150px] bg-card transition-all duration-300 flex flex-col hover:border-border-hover max-md:min-h-0 max-md:pb-[60px] no-underline text-inherit'>
-                            <p className='font-[Inter] font-bold text-text'>{pkg.name}</p>
-                            <p className='font-[Inter] text-[0.8rem] mt-[5px] mb-[10px] text-secondary'>{pkg.description}</p>
-                            <p className='inline-flex items-center gap-[6px] font-[Inter] py-[6px] px-[10px] bg-badge border border-badge-border text-text rounded-[4px] w-fit mt-auto absolute bottom-[15px] text-[0.75rem] font-semibold uppercase tracking-[0.5px] transition-all duration-200'>v{pkg.version}</p>
-                        </a>
+                        <PackageCard key={pkg.name} pkg={pkg} />
                     ))
                 )}
             </div>
             {packages.length > 3 && (
                 <div className={`grid grid-cols-3 gap-[18px] overflow-hidden transition-[max-height,opacity] duration-500 ease-in-out max-md:grid-cols-1 ${showAllPackages ? 'max-h-[2000px] opacity-100' : 'pointer-events-none max-h-0 opacity-0'}`}>
                     {packages.slice(3).map(pkg => (
-                        <a key={pkg.name} href={pkg.url} target='_blank' rel='noopener noreferrer' className='border-[1.5px] border-card-border rounded-[10px_0] p-[15px] break-words relative min-h-[150px] bg-card transition-all duration-300 flex flex-col hover:border-border-hover max-md:min-h-0 max-md:pb-[60px] no-underline text-inherit'>
-                            <p className='font-[Inter] font-bold text-text'>{pkg.name}</p>
-                            <p className='font-[Inter] text-[0.8rem] mt-[5px] mb-[10px] text-secondary'>{pkg.description}</p>
-                            <p className='inline-flex items-center gap-[6px] font-[Inter] py-[6px] px-[10px] bg-badge border border-badge-border text-text rounded-[4px] w-fit mt-auto absolute bottom-[15px] text-[0.75rem] font-semibold uppercase tracking-[0.5px] transition-all duration-200'>v{pkg.version}</p>
-                        </a>
+                        <PackageCard key={pkg.name} pkg={pkg} />
                     ))}
                 </div>
             )}
