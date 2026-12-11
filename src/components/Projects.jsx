@@ -45,6 +45,30 @@ const ProjectCard = ({ project }) => {
     )
 }
 
+const RepoCard = ({ repo }) => {
+    const { t } = useTranslation();
+    const [imageFailed, setImageFailed] = useState(false);
+
+    return (
+        <a href={repo.url} target='_blank' rel='noopener noreferrer' className='overflow-hidden rounded-[10px_0] border-[1.5px] border-card-border bg-card transition-all duration-300 hover:border-border-hover no-underline text-inherit'>
+            {!imageFailed && (
+                <img
+                    className='block aspect-[1.91/1] w-full object-cover'
+                    src={`https://opengraph.githubassets.com/1/${GITHUB_USERNAME}/${repo.name}`}
+                    alt={`${repo.name} GitHub repository preview`}
+                    loading='lazy'
+                    onError={() => setImageFailed(true)}
+                />
+            )}
+            <div className='flex min-h-[150px] flex-col break-words p-[15px] max-md:min-h-0'>
+                <p className='m-0 font-[Inter] font-bold text-text'>{repo.name}</p>
+                <p className='mb-[10px] mt-[5px] font-[Inter] text-[0.8rem] text-secondary'>{repo.description || t('projects.noDescription')}</p>
+                <p className='mt-auto inline-flex w-fit items-center gap-[6px] rounded-[4px] border border-badge-border bg-badge px-[10px] py-[6px] font-[Inter] text-[0.75rem] font-semibold uppercase tracking-[0.5px] text-text'>{repo.language}</p>
+            </div>
+        </a>
+    )
+}
+
 const monthNames = {
     en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     az: ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'İyn', 'İyl', 'Avq', 'Sen', 'Okt', 'Noy', 'Dek']
@@ -252,22 +276,14 @@ const Projects = () => {
                     </div>
                 ) : (
                     repos.slice(0, 3).map(repo => (
-                        <a key={repo.name} href={repo.url} target='_blank' rel='noopener noreferrer' className='border-[1.5px] border-card-border rounded-[10px_0] p-[15px] break-words relative min-h-[150px] bg-card cursor-pointer transition-all duration-300 flex flex-col hover:border-border-hover max-md:min-h-0 max-md:pb-[60px] no-underline text-inherit'>
-                            <p className='font-[Inter] font-bold m-0 text-text'>{repo.name}</p>
-                            <p className='font-[Inter] text-[0.8rem] mt-[5px] mb-[10px] text-secondary'>{repo.description || t('projects.noDescription')}</p>
-                            <p className='inline-flex items-center gap-[6px] font-[Inter] py-[6px] px-[10px] bg-badge border border-badge-border text-text rounded-[4px] w-fit mt-auto absolute bottom-[15px] text-[0.75rem] font-semibold uppercase tracking-[0.5px] transition-all duration-200'>{repo.language}</p>
-                        </a>
+                        <RepoCard key={repo.name} repo={repo} />
                     ))
                 )}
             </div>
             {repos.length > 3 && (
                 <div className={`grid grid-cols-3 gap-[18px] overflow-hidden transition-[max-height,opacity] duration-500 ease-in-out max-md:grid-cols-1 ${showAllRepos ? 'max-h-[2000px] opacity-100' : 'pointer-events-none max-h-0 opacity-0'}`}>
                     {repos.slice(3).map(repo => (
-                        <a key={repo.name} href={repo.url} target='_blank' rel='noopener noreferrer' className='border-[1.5px] border-card-border rounded-[10px_0] p-[15px] break-words relative min-h-[150px] bg-card cursor-pointer transition-all duration-300 flex flex-col hover:border-border-hover max-md:min-h-0 max-md:pb-[60px] no-underline text-inherit'>
-                            <p className='font-[Inter] font-bold m-0 text-text'>{repo.name}</p>
-                            <p className='font-[Inter] text-[0.8rem] mt-[5px] mb-[10px] text-secondary'>{repo.description || t('projects.noDescription')}</p>
-                            <p className='inline-flex items-center gap-[6px] font-[Inter] py-[6px] px-[10px] bg-badge border border-badge-border text-text rounded-[4px] w-fit mt-auto absolute bottom-[15px] text-[0.75rem] font-semibold uppercase tracking-[0.5px] transition-all duration-200'>{repo.language}</p>
-                        </a>
+                        <RepoCard key={repo.name} repo={repo} />
                     ))}
                 </div>
             )}
