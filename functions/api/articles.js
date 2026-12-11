@@ -1,4 +1,4 @@
-// Cloudflare Pages Function — GET /api/articles?limit=5
+// Cloudflare Pages Function — GET /api/articles
 //
 // Serverless, no separate backend: this runs in the same Cloudflare Pages
 // deployment as the static site (samirrhashimov.pages.dev). Substack sends
@@ -7,11 +7,10 @@
 // instead of relying on third-party CORS proxies (rss2json, codetabs,
 // allorigins, corsproxy.io — all dead, key-gated, or timing out).
 //
-// Returns the upstream archive array as-is; the client normalizes it
+// Returns the upstream RSS feed as-is; the client parses it
 // (src/lib/articles.js), so this stays a thin, reliable pass-through.
 
-const SUBSTACK_ARCHIVE =
-  'https://samirrhashimov.substack.com/api/v1/archive?sort=new&search=&offset=0&limit='
+const SUBSTACK_FEED = 'https://samirrhashimov.substack.com/feed'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -30,14 +29,10 @@ function jsonResponse(body, status, extraHeaders = {}) {
 }
 
 export async function onRequestGet({ request }) {
-  const url = new URL(request.url)
-  const parsed = Number.parseInt(url.searchParams.get('limit') ?? '5', 10)
-  const limit = Number.isFinite(parsed) ? Math.min(20, Math.max(1, parsed)) : 5
-
   try {
-    const upstream = await fetch(`${SUBSTACK_ARCHIVE}${limit}`, {
+    const upstream = await fetch(SUBSTACK_FEED, {
       headers: {
-        Accept: 'application/json',
+        Accept: 'application/rss+xml, application/xml;q=0.9, text/xml;q=0.8',
         'User-Agent': 'portfolio-articles/1.0 (+https://samirrhashimov.pages.dev)',
       },
       cf: { cacheTtl: 300, cacheEverything: true },
@@ -46,13 +41,18 @@ export async function onRequestGet({ request }) {
       return jsonResponse({ error: 'Substack archive unavailable' }, 502)
     }
 
-    const items = await upstream.json()
-    if (!Array.isArray(items)) {
-      return jsonResponse({ error: 'Invalid Substack archive response' }, 502)
+    const feed = await upstream.text()
+    if (!/<rss(?:\s|>)/i.test(feed)) {
+      return jsonResponse({ error: 'Invalid Substack RSS response' }, 502)
     }
 
-    return jsonResponse(items, 200, {
-      'Cache-Control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600',
+    return new Response(feed, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/rss+xml; charset=utf-8',
+        ...CORS_HEADERS,
+        'Cache-Control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600',
+      },
     })
   } catch {
     return jsonResponse({ error: 'Substack archive unreachable' }, 502)

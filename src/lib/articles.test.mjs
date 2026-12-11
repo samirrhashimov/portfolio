@@ -5,6 +5,7 @@ import {
   normalizeArchiveItem,
   parseArchiveText,
 } from './articles.js'
+import { onRequestGet } from '../../functions/api/articles.js'
 
 const sampleItem = {
   id: 42,
@@ -76,6 +77,41 @@ describe('fetchArticles', () => {
     assert.match(seen[0], /\/api\/articles\?limit=5/)
   })
 
+  it('parses RSS returned by the same-origin endpoint', async () => {
+    const previousDOMParser = globalThis.DOMParser
+    const fields = {
+      guid: 'rss-42',
+      title: 'RSS test article',
+      description: '<p>RSS summary</p>',
+      pubDate: 'Mon, 07 Dec 2026 05:30:34 GMT',
+      link: 'https://samirrhashimov.substack.com/p/rss-test',
+    }
+    const item = {
+      querySelector: (selector) => selector === 'enclosure'
+        ? { getAttribute: () => 'https://example.com/cover.png' }
+        : fields[selector] ? { textContent: fields[selector] } : null,
+    }
+    globalThis.DOMParser = class {
+      parseFromString(_source, type) {
+        return type === 'application/xml'
+          ? { querySelector: () => null, querySelectorAll: () => [item] }
+          : { body: { textContent: 'RSS summary' }, querySelector: () => null }
+      }
+    }
+
+    try {
+      const items = await fetchArticles(5, {
+        fetchImpl: async () => new Response('<rss version="2.0"></rss>'),
+        storage: null,
+      })
+      assert.equal(items[0].title, 'RSS test article')
+      assert.equal(items[0].cover_image, 'https://example.com/cover.png')
+    } finally {
+      if (previousDOMParser === undefined) delete globalThis.DOMParser
+      else globalThis.DOMParser = previousDOMParser
+    }
+  })
+
   it('falls back to the next source when the serverless endpoint fails', async () => {
     const fetchImpl = async (url) => {
       const href = String(url)
@@ -118,6 +154,24 @@ describe('fetchArticles', () => {
     assert.ok(Date.now() - started < 5000, 'must not hang on Loading...')
   })
 
+  it('times out if reading a response body never finishes', async () => {
+    const fetchImpl = async (url) => {
+      if (String(url).includes('/api/articles')) {
+        return {
+          ok: true,
+          status: 200,
+          text: () => new Promise(() => {}),
+        }
+      }
+      throw new Error('source unavailable')
+    }
+
+    await assert.rejects(
+      () => fetchArticles(5, { fetchImpl, storage: null, timeoutMs: 20 }),
+      /All article sources failed/,
+    )
+  })
+
   it('returns cached articles when every source fails', async () => {
     const store = new Map()
     const storage = {
@@ -136,5 +190,27 @@ describe('fetchArticles', () => {
     const items = await fetchArticles(5, { fetchImpl: downFetch, storage, timeoutMs: 20 })
     assert.equal(items.length, 1)
     assert.equal(items[0].title, 'Test yazısı')
+  })
+})
+
+describe('Substack RSS function', () => {
+  it('proxies the feed from the same-origin API', async () => {
+    const previousFetch = globalThis.fetch
+    const feed = '<rss version="2.0"><channel></channel></rss>'
+    globalThis.fetch = async (url) => {
+      assert.equal(String(url), 'https://samirrhashimov.substack.com/feed')
+      return new Response(feed, { status: 200 })
+    }
+
+    try {
+      const response = await onRequestGet({
+        request: new Request('https://portfolio.example/api/articles'),
+      })
+      assert.equal(response.status, 200)
+      assert.match(response.headers.get('content-type'), /application\/rss\+xml/)
+      assert.equal(await response.text(), feed)
+    } finally {
+      globalThis.fetch = previousFetch
+    }
   })
 })

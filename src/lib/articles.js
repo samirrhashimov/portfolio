@@ -1,14 +1,8 @@
 // Latest Articles — serverless fetch.
 //
-// Production primary is the same-origin Cloudflare Pages Function at
-// /api/articles (see functions/api/articles.js): it reads Substack
-// server-side, so the browser never hits Substack's missing CORS headers.
-// The other strategies are keyless fallbacks for local `vite dev` (where
-// /api/articles does not exist) and for a Pages outage. Every request has
-// an AbortController timeout, so the UI can never sit on "Loading..."
-// forever the way the old unlimited rss2json -> codetabs -> allorigins
-// chain did (rss2json now 403s, corsproxy.io needs an API key, codetabs /
-// allorigins time out — all verified 2026-10-29).
+// Production uses the same-origin Cloudflare Pages Function at /api/articles.
+// Vite proxies that path to Substack's RSS feed in development. Keeping both
+// requests same-origin avoids Substack's missing CORS headers.
 
 export const SUBSTACK_PUBLICATION = 'samirrhashimov'
 const SUBSTACK_BASE = `https://${SUBSTACK_PUBLICATION}.substack.com`
@@ -18,7 +12,7 @@ const DEFAULT_TIMEOUT_MS = 8000
 export const substackArchiveUrl = (limit) =>
   `${SUBSTACK_BASE}/api/v1/archive?sort=new&search=&offset=0&limit=${limit}`
 
-export const substackFeedUrl = () => `${SUBSTACK_BASE}/feed/`
+export const substackFeedUrl = () => `${SUBSTACK_BASE}/feed`
 
 export function normalizeArchiveItem(item) {
   if (!item || typeof item !== 'object') return null
@@ -83,17 +77,29 @@ export function parseRssFeed(xmlText, limit) {
   })
 }
 
-async function fetchWithTimeout(fetchImpl, url, timeoutMs) {
+async function fetchWithTimeout(fetchImpl, url, timeoutMs, parse) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort()
+      reject(new Error(`Article source timed out after ${timeoutMs}ms`))
+    }, timeoutMs)
+  })
+
   try {
-    const response = await fetchImpl(url, { signal: controller.signal })
-    if (!response || !response.ok) {
-      throw new Error(`Article source failed (${response?.status ?? 'no response'})`)
-    }
-    return response
+    return await Promise.race([
+      (async () => {
+        const response = await fetchImpl(url, { signal: controller.signal })
+        if (!response || !response.ok) {
+          throw new Error(`Article source failed (${response?.status ?? 'no response'})`)
+        }
+        return parse(response)
+      })(),
+      timeout,
+    ])
   } finally {
-    clearTimeout(timer)
+    if (timer) clearTimeout(timer)
   }
 }
 
@@ -104,7 +110,12 @@ function buildStrategies(limit) {
     {
       name: 'same-origin serverless (/api/articles)',
       url: `/api/articles?limit=${limit}`,
-      parse: async (response) => toBlogList(await response.json(), limit),
+      parse: async (response) => {
+        const body = await response.text()
+        return body.trimStart().startsWith('<')
+          ? parseRssFeed(body, limit)
+          : parseArchiveText(body, limit)
+      },
     },
     {
       name: 'Substack archive via r.jina.ai',
@@ -175,8 +186,7 @@ export async function fetchArticles(limit = 5, options = {}) {
   const errors = []
   for (const strategy of buildStrategies(limit)) {
     try {
-      const response = await fetchWithTimeout(fetchImpl, strategy.url, timeoutMs)
-      const items = await strategy.parse(response)
+      const items = await fetchWithTimeout(fetchImpl, strategy.url, timeoutMs, strategy.parse)
       writeCache(storage, limit, items)
       return items
     } catch (error) {
